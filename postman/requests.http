@@ -1,0 +1,55 @@
+### Same flow as the Postman collection, for IntelliJ HTTP Client / VS Code "REST Client".
+### Run each request from top to bottom.
+
+@baseUrl = http://localhost:8080
+
+### 1. Create a product WITHOUT stock
+# @name created
+POST {{baseUrl}}/api/v1/products
+Content-Type: application/json
+
+{
+  "sku": "KB-001",
+  "name": "Mechanical keyboard",
+  "description": "75% layout",
+  "unitPrice": 149.90
+}
+
+###
+@productId = {{created.response.body.$.id}}
+
+### 2. Stock of a new product (0)
+GET {{baseUrl}}/api/v1/products/{{productId}}/stock
+
+### 3. Receive 50 units
+POST {{baseUrl}}/api/v1/products/{{productId}}/stock-movements
+Content-Type: application/json
+
+{ "type": "RECEIPT", "quantity": 50, "reason": "Purchase order received", "reference": "PO-2026-0042" }
+
+### 4. Issue 20 units
+POST {{baseUrl}}/api/v1/products/{{productId}}/stock-movements
+Content-Type: application/json
+
+{ "type": "ISSUE", "quantity": 20, "reason": "Customer order", "reference": "SO-1001" }
+
+### 5. Issue more than available (422 INSUFFICIENT_STOCK)
+POST {{baseUrl}}/api/v1/products/{{productId}}/stock-movements
+Content-Type: application/json
+
+{ "type": "ISSUE", "quantity": 31 }
+
+### 6. Movement history
+GET {{baseUrl}}/api/v1/products/{{productId}}/stock-movements
+
+### 7. List products
+GET {{baseUrl}}/api/v1/products?q=keyboard&active=true&page=0&size=10&sort=name,asc
+
+### 8. Partial update (only the price)
+PATCH {{baseUrl}}/api/v1/products/{{productId}}
+Content-Type: application/json
+
+{ "unitPrice": 139.90 }
+
+### 9. Deactivate (soft delete)
+DELETE {{baseUrl}}/api/v1/products/{{productId}}

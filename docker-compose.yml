@@ -1,0 +1,52 @@
+# One command brings up the whole environment:
+#   python scripts/generate_secrets.py     (once: creates ./secrets/db_password.txt)
+#   docker compose up --build
+#
+# The database password is mounted as a file under /run/secrets/db_password. It is never
+# placed in an environment variable, in the image or in this file. The Spring application
+# reads it through `spring.config.import=configtree:/run/secrets/`.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: inventory_app
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - inventory_pgdata:/var/lib/postgresql/data
+    ports:
+      # Localhost only, on 5434 so it does not clash with a local PostgreSQL (5432)
+      # or with the store-api container (5433).
+      - "127.0.0.1:5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventory_app -d inventory"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: inventory
+      DB_USER: inventory_app
+    secrets:
+      - db_password
+    ports:
+      - "127.0.0.1:8080:8080"
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
+
+volumes:
+  inventory_pgdata:

@@ -1,0 +1,60 @@
+# Configuration comes from the environment. The database password has NO default:
+# the application refuses to start without it.
+#
+# Resolution of ${db_password}:
+#   1. a file /run/secrets/db_password            (Docker / Kubernetes secret, via configtree)
+#   2. the DB_PASSWORD environment variable       (local development)
+
+spring:
+  application:
+    name: inventory-service
+  config:
+    import: optional:configtree:/run/secrets/
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:inventory}
+    username: ${DB_USER:postgres}
+    password: ${db_password}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate        # the schema belongs to Flyway; Hibernate only verifies it
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: 8080
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /swagger.json
+  swagger-ui:
+    path: /docs
+    operations-sorter: method

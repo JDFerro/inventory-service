@@ -1,0 +1,21 @@
+# Build output
+target/
+*.class
+
+# Secrets and local configuration: NEVER commit these
+.env
+secrets/
+*.pem
+*.key
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db

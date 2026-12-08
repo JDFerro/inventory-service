@@ -1,0 +1,10 @@
+target/
+.git/
+.github/
+.idea/
+.vscode/
+secrets/
+.env
+docs/
+postman/
+README.md
